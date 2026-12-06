@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grifo - Ventas del día</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1f2933; --muted:#6b7280; --line:#e5e7eb; --blue:#1d4ed8; --green:#15803d; --red:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); font-size:17px; }
+  main { max-width:520px; margin:0 auto; padding:12px 14px 40px; }
+  h1 { font-size:1.35rem; margin:6px 0 12px; }
+  h2 { font-size:1.1rem; margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; }
+  label { display:block; color:var(--muted); font-size:.9rem; margin:8px 0 4px; }
+  input, button { font:inherit; }
+  input[type=text], select { width:100%; padding:12px; border:1px solid #cbd2d9; border-radius:8px; font:inherit; background:#fff; }
+  .primary.rojo { background:var(--red); border-color:var(--red); }
+  input[type=number] { width:100%; padding:12px; border:1px solid #cbd2d9; border-radius:8px; font-size:1.2rem; }
+  button { padding:12px; border:1px solid #cbd2d9; border-radius:8px; background:#fff; cursor:pointer; }
+  .fila { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .fila4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .opcion { background:#fff; }
+  .opcion.activo { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  .primary { width:100%; margin-top:12px; background:var(--green); border-color:var(--green); color:#fff; font-weight:700; font-size:1.1rem; }
+  .calculo { margin-top:8px; padding:10px; background:#eff6ff; border-radius:8px; font-size:1rem; min-height:1.4em; }
+  .msg { color:var(--red); font-size:.9rem; min-height:1em; margin-top:6px; }
+  .ok { color:var(--green); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+  li small { color:var(--muted); display:block; }
+  .monto { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .borrar { padding:6px 10px; color:var(--red); font-size:.85rem; }
+  .vacio { color:var(--muted); text-align:center; padding:12px; }
+  .caja div { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); }
+  .caja b { font-variant-numeric:tabular-nums; }
+  .caja .total { border-bottom:none; font-size:1.15rem; padding-top:10px; }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .fila3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  input[type=date] { width:100%; padding:10px; border:1px solid #cbd2d9; border-radius:8px; font:inherit; }
+  .rango { color:var(--muted); font-size:.9rem; margin:8px 0 4px; }
+  table.dias { width:100%; border-collapse:collapse; font-size:.9rem; margin-top:12px; }
+  table.dias th, table.dias td { padding:6px 4px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
+  table.dias th:first-child, table.dias td:first-child { text-align:left; }
+  table.dias th { color:var(--muted); font-weight:600; }
+  /* Gráfico de barras (sin librerías) */
+  .graf { display:flex; gap:6px; height:170px; margin-top:6px; }
+  .graf-eje { display:flex; flex-direction:column; justify-content:space-between; color:var(--muted); font-size:.7rem; text-align:right; padding-bottom:18px; white-space:nowrap; }
+  .graf-barras { flex:1; display:flex; align-items:stretch; gap:2px; border-bottom:1px solid #cbd2d9;
+    background:linear-gradient(#eef0f3 1px, transparent 1px) 0 0 / 100% 50%; position:relative; }
+  .graf-col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; cursor:pointer; position:relative; min-width:0; }
+  .graf-col .barra { width:100%; max-width:24px; background:#257de0; border-radius:4px 4px 0 0; min-height:0; }
+  .graf-col:hover .barra, .graf-col.sel .barra { background:#1d5fb0; }
+  .graf-col .dia { position:absolute; bottom:-18px; font-size:.68rem; color:var(--muted); }
+  .graf-info { font-size:.9rem; margin:24px 0 0; min-height:1.3em; }
+  /* ---- Comodidad en el celular ---- */
+  html { scroll-behavior:smooth; }
+  .menu { position:sticky; top:0; z-index:10; display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
+    padding:8px 10px; background:#1f2933; }
+  .menu a { color:#fff; text-decoration:none; text-align:center; padding:12px 4px; border-radius:8px;
+    background:#334155; font-weight:600; font-size:.95rem; }
+  .menu a:active { background:var(--blue); }
+  .card { scroll-margin-top:70px; }
+  button, .menu a, input, select { min-height:48px; }     /* botones fáciles de tocar con el dedo */
+  .borrar { min-height:40px; padding:8px 12px; font-size:.9rem; }
+  .fila4 button { font-size:1rem; font-weight:600; }
+  .caja div { gap:10px; align-items:baseline; }
+  .caja span { flex:1; min-width:0; }
+  .caja b { white-space:nowrap; text-align:right; }
+  li > div { flex:1; min-width:0; }
+  @media (max-width:360px) { body { font-size:16px; } main { padding:10px 8px 40px; } .card { padding:12px; } }
+  .nota { color:var(--muted); font-size:.8rem; text-align:center; }
+</style>
+</head>
+<body>
+<nav class="menu">
+  <a href="#sec-venta">Venta</a><a href="#sec-gasto">Gasto</a><a href="#sec-compra">Compra</a><a href="#sec-totales">Totales</a>
+</nav>
+<main>
+  <h1>⛽ Ventas del día</h1>
+
+  <!-- 1. Precio de hoy -->
+  <section class="card">
+    <label for="precio">Precio de hoy por galón (gasolina 90), en S/</label>
+    <input type="number" id="precio" step="0.01" min="0.01" inputmode="decimal" placeholder="Ej: 15.50">
+  </section>
+
+  <!-- 2. Nueva venta -->
+  <section class="card" id="sec-venta">
+    <h2>Nueva venta</h2>
+    <div class="fila">
+      <button type="button" class="opcion activo" data-modo="galones">Por galones</button>
+      <button type="button" class="opcion" data-modo="monto">Por monto S/</button>
+    </div>
+    <div class="fila4" id="rapidos"></div>
+    <label for="cantidad" id="lblCantidad">Galones</label>
+    <input type="number" id="cantidad" step="0.001" min="0.001" inputmode="decimal">
+    <div class="calculo" id="calculo"></div>
+
+    <label>Forma de pago</label>
+    <div class="fila">
+      <button type="button" class="opcion activo" data-pago="efectivo">Efectivo</button>
+      <button type="button" class="opcion" data-pago="yape">Yape</button>
+    </div>
+
+    <button type="button" class="primary" id="guardar">Guardar venta</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <!-- Caja del día -->
+  <section class="card">
+    <h2>Caja de hoy</h2>
+    <div class="caja">
+      <div><span>Ventas en efectivo</span><b id="cEfectivo">S/ 0.00</b></div>
+      <div><span>Ventas por Yape</span><b id="cYape">S/ 0.00</b></div>
+      <div><span>Total ventas</span><b id="cVentas">S/ 0.00</b></div>
+      <div><span>Galones vendidos</span><b id="cGalones">0 gal</b></div>
+      <div><span>Gastos</span><b id="cGastos" class="neg">S/ 0.00</b></div>
+      <div class="total"><span>Ganancia (ventas − gastos)</span><b id="cGanancia">S/ 0.00</b></div>
+    </div>
+  </section>
+
+  <!-- 3. Ventas de hoy -->
+  <section class="card">
+    <h2>Ventas de hoy</h2>
+    <ul id="lista"></ul>
+  </section>
+
+  <!-- 4. Nuevo gasto -->
+  <section class="card" id="sec-gasto">
+    <h2>Nuevo gasto</h2>
+    <p class="rango">Las compras de combustible se anotan abajo, en "Compra de combustible al proveedor", y cuentan solas como gasto.</p>
+    <label for="categoria">Categoría</label>
+    <select id="categoria">
+      <option value="luz">Luz</option>
+      <option value="transporte">Transporte</option>
+      <option value="sueldos">Sueldos</option>
+      <option value="alquiler">Alquiler del local</option>
+      <option value="otros">Otros</option>
+    </select>
+    <label for="gastoMonto">Monto en S/</label>
+    <input type="number" id="gastoMonto" step="0.01" min="0.01" inputmode="decimal" placeholder="Ej: 120.00">
+    <label for="gastoDetalle">Detalle (opcional)</label>
+    <input type="text" id="gastoDetalle" maxlength="100" placeholder="Ej: recibo de diciembre">
+    <button type="button" class="primary rojo" id="guardarGasto">Guardar gasto</button>
+    <div class="msg" id="msgGasto"></div>
+  </section>
+
+  <!-- 5. Gastos de hoy -->
+  <section class="card">
+    <h2>Gastos de hoy</h2>
+    <ul id="listaGastos"></ul>
+  </section>
+
+  <!-- Compras de combustible (inventario) -->
+  <section class="card" id="sec-compra">
+    <h2>Compra de combustible al proveedor</h2>
+    <label for="compraFecha">Fecha</label>
+    <input type="date" id="compraFecha">
+    <label for="compraGalones">Galones comprados</label>
+    <input type="number" id="compraGalones" step="0.001" min="0.001" inputmode="decimal" placeholder="Ej: 500">
+    <label for="compraCosto">Costo total pagado en S/</label>
+    <input type="number" id="compraCosto" step="0.01" min="0.01" inputmode="decimal" placeholder="Ej: 6000.00">
+    <div class="calculo" id="compraCalc"></div>
+    <button type="button" class="primary" id="guardarCompra">Guardar compra</button>
+    <div class="msg" id="msgCompra"></div>
+    <h2 style="margin-top:14px">Últimas compras</h2>
+    <ul id="listaCompras"></ul>
+  </section>
+
+  <!-- Tanque (inventario) -->
+  <section class="card">
+    <h2>Tanque</h2>
+    <div class="caja">
+      <div><span>Galones comprados</span><b id="kComprados">0 gal</b></div>
+      <div><span>Galones vendidos</span><b id="kVendidos">0 gal</b></div>
+      <div class="total"><span>Quedan en el tanque</span><b id="kQuedan">0 gal</b></div>
+    </div>
+    <div class="caja" style="margin-top:10px">
+      <div><span>Costo promedio por galón</span><b id="kCosto">—</b></div>
+      <div><span>Precio de hoy por galón</span><b id="kPrecio">—</b></div>
+      <div class="total"><span>Ganancia por galón</span><b id="kMargen">—</b></div>
+    </div>
+    <p class="msg" id="kAviso"></p>
+  </section>
+
+  <!-- 6. Totales por día, semana y mes -->
+  <section class="card" id="sec-totales">
+    <h2>Totales</h2>
+    <div class="fila3">
+      <button type="button" class="opcion activo" data-periodo="dia">Día</button>
+      <button type="button" class="opcion" data-periodo="semana">Semana</button>
+      <button type="button" class="opcion" data-periodo="mes">Mes</button>
+    </div>
+    <label for="fechaRef">Fecha</label>
+    <input type="date" id="fechaRef">
+    <p class="rango" id="rangoTxt"></p>
+    <div class="caja">
+      <div><span>Ventas en efectivo</span><b id="tEfectivo"></b></div>
+      <div><span>Ventas por Yape</span><b id="tYape"></b></div>
+      <div><span>Total ventas</span><b id="tVentas"></b></div>
+      <div><span>Galones vendidos</span><b id="tGalones"></b></div>
+      <div><span>Gastos</span><b id="tGastos" class="neg"></b></div>
+      <div class="total"><span>Ganancia (ventas − gastos)</span><b id="tGanancia"></b></div>
+      <div><span>Ganancia del combustible (ventas − costo de lo vendido)</span><b id="tGanComb"></b></div>
+    </div>
+    <div id="grafico" hidden>
+      <h2 style="margin-top:14px">Ventas por día</h2>
+      <div class="graf">
+        <div class="graf-eje"><span id="gMax"></span><span>S/ 0</span></div>
+        <div class="graf-barras" id="gBarras"></div>
+      </div>
+      <p class="graf-info" id="gInfo">Toca una barra para ver el detalle del día.</p>
+    </div>
+    <div id="porDia"></div>
+    <button type="button" class="primary" id="btnCsv">Exportar CSV de este periodo</button>
+  </section>
+
+  <!-- Copia de seguridad -->
+  <section class="card" id="sec-copia">
+    <h2>Copia de seguridad</h2>
+    <p class="rango">Guarda un archivo con todos los datos (ventas, gastos, compras y precio). Sirve si se borra Chrome, si cambias de celular o para pasar los datos a la laptop.</p>
+    <div class="fila">
+      <button type="button" id="btnCopia">Guardar copia</button>
+      <button type="button" id="btnRestaurar">Restaurar copia</button>
+    </div>
+    <input type="file" id="archivoCopia" accept=".json,application/json" hidden>
+    <div class="msg" id="msgCopia"></div>
+  </section>
+
+  <p class="nota">Control interno. Los datos se guardan solo en este celular/navegador.</p>
+</main>
+
+<script>
+(function () {
+  // Claves donde se guardan los datos en el navegador (localStorage).
+  const KEY_DATOS = 'combustible.v1';
+  const KEY_PRECIO = 'combustible.precioHoy';
+
+  // Los montos se guardan en céntimos (enteros) para evitar errores de redondeo.
+  const fmt = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const soles = c => 'S/ ' + fmt.format(c / 100);
+  const gal = g => (Math.round(g * 1000) / 1000).toLocaleString('es-PE', { maximumFractionDigits: 3 }) + ' gal';
+
+  function hoy() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function hora() { return new Date().toTimeString().slice(0, 5); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function escribir(k, v) {
+    try { localStorage.setItem(k, v); }
+    catch (e) { alert('Este navegador no deja guardar datos. Lo anotado se perderá al cerrar.'); }
+  }
+  function cargar() {
+    try {
+      const d = JSON.parse(leer(KEY_DATOS));
+      if (d && Array.isArray(d.ventas)) return { ventas: d.ventas, gastos: Array.isArray(d.gastos) ? d.gastos : [],
+        compras: Array.isArray(d.compras) ? d.compras : [] };
+    } catch (e) {}
+    return { ventas: [], gastos: [], compras: [] };
+  }
+  let datos = cargar();
+  const guardarDatos = () => escribir(KEY_DATOS, JSON.stringify(datos));
+
+  // ---------- Elementos ----------
+  const $precio = document.getElementById('precio');
+  const $cantidad = document.getElementById('cantidad');
+  const $lbl = document.getElementById('lblCantidad');
+  const $calculo = document.getElementById('calculo');
+  const $rapidos = document.getElementById('rapidos');
+  const $msg = document.getElementById('msg');
+  const $lista = document.getElementById('lista');
+
+  let modo = 'galones';   // 'galones' o 'monto'
+  let pago = 'efectivo';  // 'efectivo' o 'yape'
+
+  // Precio de hoy: se recuerda en el navegador.
+  $precio.value = leer(KEY_PRECIO) || '';
+  $precio.addEventListener('input', () => { escribir(KEY_PRECIO, $precio.value); calcular(); pintarTanque(); });
+
+  const precioCent = () => Math.round(parseFloat($precio.value) * 100);
+
+  // Calcula lo que falta: si es por galones, el monto; si es por monto, los galones.
+  function calcular() {
+    const p = precioCent();
+    const n = parseFloat($cantidad.value);
+    if (!(p > 0)) { $calculo.textContent = 'Primero escribe el precio de hoy.'; return null; }
+    if (!(n > 0)) { $calculo.textContent = ''; return null; }
+    let galones, monto;
+    if (modo === 'galones') { galones = n; monto = Math.round(n * p); }
+    else { monto = Math.round(n * 100); galones = Math.round((monto / p) * 1000) / 1000; }
+    $calculo.textContent = gal(galones) + '  =  ' + soles(monto);
+    return { galones, monto, precio: p };
+  }
+  $cantidad.addEventListener('input', calcular);
+
+  // Botones rápidos según el modo.
+  function pintarRapidos() {
+    const lista = modo === 'galones'
+      ? [['½ gal', 0.5], ['1 gal', 1], ['2 gal', 2], ['5 gal', 5]]
+      : [['S/ 5', 5], ['S/ 10', 10], ['S/ 20', 20], ['S/ 50', 50]];
+    $rapidos.innerHTML = lista.map(([t, v]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
+    $lbl.textContent = modo === 'galones' ? 'Galones' : 'Monto en S/';
+    $cantidad.step = modo === 'galones' ? '0.001' : '0.01';
+  }
+  $rapidos.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $cantidad.value = b.dataset.v; calcular();
+  });
+
+  document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
+    modo = b.dataset.modo;
+    document.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('activo', x === b));
+    $cantidad.value = ''; pintarRapidos(); calcular();
+  }));
+  document.querySelectorAll('[data-pago]').forEach(b => b.addEventListener('click', () => {
+    pago = b.dataset.pago;
+    document.querySelectorAll('[data-pago]').forEach(x => x.classList.toggle('activo', x === b));
+  }));
+
+  // Guardar venta: cada venta guarda su propio precio por galón.
+  document.getElementById('guardar').addEventListener('click', () => {
+    $msg.className = 'msg';
+    if (!(precioCent() > 0)) { $msg.textContent = 'Escribe el precio de hoy por galón.'; return; }
+    const r = calcular();
+    if (!r || !(r.monto > 0)) { $msg.textContent = 'Escribe cuántos galones o cuánto dinero.'; return; }
+    datos.ventas.push({ id: uid(), fecha: hoy(), hora: hora(), galones: r.galones, monto: r.monto, precio: r.precio, pago });
+    guardarDatos();
+    $cantidad.value = ''; calcular();
+    $msg.className = 'msg ok'; $msg.textContent = 'Venta guardada: ' + soles(r.monto);
+    pintarLista(); pintarCaja();
+  });
+
+  // Lista de ventas de hoy (la más reciente arriba).
+  function pintarLista() {
+    const deHoy = datos.ventas.filter(v => v.fecha === hoy()).reverse();
+    $lista.innerHTML = deHoy.length ? deHoy.map(v => `
+      <li data-id="${v.id}">
+        <div>${v.hora} · ${gal(v.galones)}
+          <small>${v.pago === 'yape' ? 'Yape' : 'Efectivo'} · a ${soles(v.precio)}/gal</small></div>
+        <span class="monto">${soles(v.monto)}</span>
+        <button type="button" class="borrar">Borrar</button>
+      </li>`).join('') : '<li class="vacio">Todavía no hay ventas hoy.</li>';
+  }
+  $lista.addEventListener('click', e => {
+    const b = e.target.closest('.borrar'); if (!b) return;
+    const id = b.closest('li').dataset.id;
+    const v = datos.ventas.find(x => x.id === id);
+    if (!v || !confirm('¿Borrar la venta de ' + soles(v.monto) + '?')) return;
+    datos.ventas = datos.ventas.filter(x => x.id !== id);
+    guardarDatos(); pintarLista(); pintarCaja();
+  });
+
+  // ---------- Gastos ----------
+  const CATEGORIAS = { combustible: 'Compra de combustible', luz: 'Luz', transporte: 'Transporte',
+    sueldos: 'Sueldos', alquiler: 'Alquiler del local', otros: 'Otros' };
+  const $cat = document.getElementById('categoria');
+  const $gMonto = document.getElementById('gastoMonto');
+  const $gDet = document.getElementById('gastoDetalle');
+  const $gMsg = document.getElementById('msgGasto');
+  const $gLista = document.getElementById('listaGastos');
+  // Evita que un texto escrito se interprete como código en la página.
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  document.getElementById('guardarGasto').addEventListener('click', () => {
+    $gMsg.className = 'msg';
+    const monto = Math.round(parseFloat($gMonto.value) * 100);
+    if (!(monto > 0)) { $gMsg.textContent = 'Escribe el monto del gasto.'; return; }
+    datos.gastos.push({ id: uid(), fecha: hoy(), hora: hora(), categoria: $cat.value, monto, detalle: $gDet.value.trim() });
+    guardarDatos();
+    $gMonto.value = ''; $gDet.value = '';
+    $gMsg.className = 'msg ok'; $gMsg.textContent = 'Gasto guardado: ' + soles(monto);
+    pintarGastos(); pintarCaja();
+  });
+
+  // Todos los gastos: los anotados a mano + cada compra de combustible (cuenta sola como gasto).
+  function todosLosGastos() {
+    return datos.gastos.concat(datos.compras.map(c => ({ id: c.id, fecha: c.fecha, hora: c.hora,
+      categoria: 'combustible', monto: c.costo, detalle: 'Compra de ' + gal(c.galones), esCompra: true })));
+  }
+
+  function pintarGastos() {
+    const deHoy = todosLosGastos().filter(g => g.fecha === hoy())
+      .sort((a, b) => b.hora.localeCompare(a.hora));
+    $gLista.innerHTML = deHoy.length ? deHoy.map(g => `
+      <li data-id="${g.id}">
+        <div>${g.hora} · ${CATEGORIAS[g.categoria] || 'Otros'}
+          ${g.detalle ? `<small>${esc(g.detalle)}</small>` : ''}</div>
+        <span class="monto">${soles(g.monto)}</span>
+        ${g.esCompra ? '<small>(en Compras)</small>' : '<button type="button" class="borrar">Borrar</button>'}
+      </li>`).join('') : '<li class="vacio">Todavía no hay gastos hoy.</li>';
+  }
+  $gLista.addEventListener('click', e => {
+    const b = e.target.closest('.borrar'); if (!b) return;
+    const id = b.closest('li').dataset.id;
+    const g = datos.gastos.find(x => x.id === id);
+    if (!g || !confirm('¿Borrar el gasto de ' + soles(g.monto) + '?')) return;
+    datos.gastos = datos.gastos.filter(x => x.id !== id);
+    guardarDatos(); pintarGastos(); pintarCaja();
+  });
+
+  // ---------- Compras de combustible (para el inventario) ----------
+  const $cFecha = document.getElementById('compraFecha');
+  const $cGal = document.getElementById('compraGalones');
+  const $cCosto = document.getElementById('compraCosto');
+  const $cCalc = document.getElementById('compraCalc');
+  const $cMsg = document.getElementById('msgCompra');
+  const $cLista = document.getElementById('listaCompras');
+  $cFecha.value = hoy();
+
+  // Muestra cuánto costó cada galón (costo total ÷ galones).
+  function calcCompra() {
+    const g = parseFloat($cGal.value), c = Math.round(parseFloat($cCosto.value) * 100);
+    $cCalc.textContent = (g > 0 && c > 0) ? 'Costo por galón: ' + soles(Math.round(c / g)) : '';
+    return (g > 0 && c > 0) ? { galones: Math.round(g * 1000) / 1000, costo: c } : null;
+  }
+  $cGal.addEventListener('input', calcCompra);
+  $cCosto.addEventListener('input', calcCompra);
+
+  document.getElementById('guardarCompra').addEventListener('click', () => {
+    $cMsg.className = 'msg';
+    const r = calcCompra();
+    if (!$cFecha.value) { $cMsg.textContent = 'Elige la fecha de la compra.'; return; }
+    if (!r) { $cMsg.textContent = 'Escribe los galones y el costo total.'; return; }
+    datos.compras.push({ id: uid(), fecha: $cFecha.value, hora: hora(), galones: r.galones, costo: r.costo });
+    guardarDatos();
+    $cGal.value = ''; $cCosto.value = ''; calcCompra();
+    $cMsg.className = 'msg ok'; $cMsg.textContent = 'Compra guardada: ' + gal(r.galones) + ' por ' + soles(r.costo);
+    pintarCompras(); pintarGastos(); pintarCaja();
+  });
+
+  // Lista de las últimas 10 compras (la más reciente arriba).
+  function pintarCompras() {
+    const ult = datos.compras.slice().sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)).slice(0, 10);
+    $cLista.innerHTML = ult.length ? ult.map(c => `
+      <li data-id="${c.id}">
+        <div>${fechaTxt(c.fecha)} · ${gal(c.galones)}
+          <small>a ${soles(Math.round(c.costo / c.galones))}/gal</small></div>
+        <span class="monto">${soles(c.costo)}</span>
+        <button type="button" class="borrar">Borrar</button>
+      </li>`).join('') : '<li class="vacio">Todavía no hay compras anotadas.</li>';
+  }
+  $cLista.addEventListener('click', e => {
+    const b = e.target.closest('.borrar'); if (!b) return;
+    const id = b.closest('li').dataset.id;
+    const c = datos.compras.find(x => x.id === id);
+    if (!c || !confirm('¿Borrar la compra de ' + gal(c.galones) + ' (' + soles(c.costo) + ')?')) return;
+    datos.compras = datos.compras.filter(x => x.id !== id);
+    guardarDatos(); pintarCompras(); pintarGastos(); pintarCaja();
+  });
+
+  // ---------- Caja de hoy ----------
+  // Tanque: galones comprados − galones vendidos (desde que se empezó a anotar).
+  // Costo promedio por galón (en céntimos) = total pagado en compras ÷ total de galones comprados.
+  function costoPromedio() {
+    const gal = datos.compras.reduce((s, c) => s + c.galones, 0);
+    const costo = datos.compras.reduce((s, c) => s + c.costo, 0);
+    return gal > 0 ? costo / gal : null;
+  }
+
+  function pintarTanque() {
+    const cp = costoPromedio(), pr = precioCent();
+    document.getElementById('kCosto').textContent = cp === null ? '— (anota una compra)' : soles(Math.round(cp));
+    document.getElementById('kPrecio').textContent = pr > 0 ? soles(pr) : '—';
+    const $m = document.getElementById('kMargen');
+    if (cp !== null && pr > 0) {
+      const m = Math.round(pr - cp);
+      $m.textContent = (m < 0 ? '−' : '') + soles(Math.abs(m));
+      $m.className = m > 0 ? 'pos' : m < 0 ? 'neg' : '';
+    } else { $m.textContent = '—'; $m.className = ''; }
+    const comprados = datos.compras.reduce((s, c) => s + c.galones, 0);
+    const vendidos = datos.ventas.reduce((s, v) => s + v.galones, 0);
+    const quedan = Math.round((comprados - vendidos) * 1000) / 1000;
+    document.getElementById('kComprados').textContent = gal(comprados);
+    document.getElementById('kVendidos').textContent = gal(vendidos);
+    const el = document.getElementById('kQuedan');
+    el.textContent = (quedan < 0 ? '−' : '') + gal(Math.abs(quedan));
+    el.className = quedan < 0 ? 'neg' : '';
+    document.getElementById('kAviso').textContent = quedan < 0
+      ? 'Se vendió más de lo comprado. Anota como compra lo que ya había en el tanque al empezar.' : '';
+  }
+
+  function pintarCaja() {
+    pintarTanque();
+    if (typeof pintarTotales === 'function') pintarTotales();
+    const v = datos.ventas.filter(x => x.fecha === hoy());
+    const g = todosLosGastos().filter(x => x.fecha === hoy());
+    const suma = (arr) => arr.reduce((s, x) => s + x.monto, 0);
+    const efectivo = suma(v.filter(x => x.pago !== 'yape'));
+    const yape = suma(v.filter(x => x.pago === 'yape'));
+    const gastos = suma(g);
+    const ganancia = efectivo + yape - gastos;
+    document.getElementById('cEfectivo').textContent = soles(efectivo);
+    document.getElementById('cYape').textContent = soles(yape);
+    document.getElementById('cVentas').textContent = soles(efectivo + yape);
+    document.getElementById('cGalones').textContent = gal(v.reduce((s, x) => s + x.galones, 0));
+    document.getElementById('cGastos').textContent = soles(gastos);
+    const el = document.getElementById('cGanancia');
+    el.textContent = (ganancia < 0 ? '−' : '') + soles(Math.abs(ganancia));
+    el.className = ganancia > 0 ? 'pos' : ganancia < 0 ? 'neg' : '';
+  }
+
+  // ---------- Totales por día, semana y mes ----------
+  const $fechaRef = document.getElementById('fechaRef');
+  let periodo = 'dia';
+  $fechaRef.value = hoy();
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fechaTxt = f => f.split('-').reverse().join('/');
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  // Devuelve [desde, hasta] del periodo que contiene la fecha elegida. La semana va de lunes a domingo.
+  function rango() {
+    const ref = $fechaRef.value || hoy();
+    const [y, m, d] = ref.split('-').map(Number);
+    if (periodo === 'dia') return [ref, ref];
+    if (periodo === 'mes') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))];
+    const f = new Date(y, m - 1, d);
+    const lunes = new Date(y, m - 1, d - ((f.getDay() + 6) % 7));
+    return [iso(lunes), iso(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6))];
+  }
+
+  function resumen(ventas, gastos) {
+    const suma = arr => arr.reduce((s, x) => s + x.monto, 0);
+    const efectivo = suma(ventas.filter(x => x.pago !== 'yape'));
+    const yape = suma(ventas.filter(x => x.pago === 'yape'));
+    const g = suma(gastos);
+    return { efectivo, yape, ventas: efectivo + yape, gastos: g, ganancia: efectivo + yape - g,
+      galones: ventas.reduce((s, x) => s + x.galones, 0) };
+  }
+  const conSigno = c => (c < 0 ? '−' : '') + soles(Math.abs(c));
+
+  function pintarTotales() {
+    const [desde, hasta] = rango();
+    const dentro = x => x.fecha >= desde && x.fecha <= hasta;
+    const v = datos.ventas.filter(dentro), g = todosLosGastos().filter(dentro);
+    const r = resumen(v, g);
+    const [y, m] = desde.split('-').map(Number);
+    document.getElementById('rangoTxt').textContent =
+      periodo === 'dia' ? 'Día ' + fechaTxt(desde) :
+      periodo === 'mes' ? 'Mes de ' + MESES[m - 1] + ' ' + y :
+      'Semana del ' + fechaTxt(desde) + ' al ' + fechaTxt(hasta);
+    document.getElementById('tEfectivo').textContent = soles(r.efectivo);
+    document.getElementById('tYape').textContent = soles(r.yape);
+    document.getElementById('tVentas').textContent = soles(r.ventas);
+    document.getElementById('tGalones').textContent = gal(r.galones);
+    document.getElementById('tGastos').textContent = soles(r.gastos);
+    const el = document.getElementById('tGanancia');
+    el.textContent = conSigno(r.ganancia);
+    el.className = r.ganancia > 0 ? 'pos' : r.ganancia < 0 ? 'neg' : '';
+    // Ganancia del combustible: lo vendido menos lo que costaron esos galones (costo promedio).
+    const cp = costoPromedio(), $gc = document.getElementById('tGanComb');
+    if (cp === null) { $gc.textContent = '—'; $gc.className = ''; }
+    else {
+      const gc = r.ventas - Math.round(r.galones * cp);
+      $gc.textContent = conSigno(gc);
+      $gc.className = gc > 0 ? 'pos' : gc < 0 ? 'neg' : '';
+    }
+
+    pintarGrafico(desde, hasta, v, g);
+
+    // En semana o mes: detalle por cada día que tenga movimientos.
+    const $dias = document.getElementById('porDia');
+    if (periodo === 'dia') { $dias.innerHTML = ''; return; }
+    const fechas = [...new Set([...v, ...g].map(x => x.fecha))].sort();
+    $dias.innerHTML = fechas.length ? '<table class="dias"><tr><th>Día</th><th>Ventas</th><th>Gastos</th><th>Ganancia</th></tr>' +
+      fechas.map(f => {
+        const d = resumen(v.filter(x => x.fecha === f), g.filter(x => x.fecha === f));
+        return `<tr><td>${fechaTxt(f).slice(0, 5)}</td><td>${soles(d.ventas)}</td><td>${soles(d.gastos)}</td>` +
+          `<td class="${d.ganancia < 0 ? 'neg' : ''}">${conSigno(d.ganancia)}</td></tr>`;
+      }).join('') + '</table>' : '<p class="vacio">Sin movimientos en este periodo.</p>';
+  }
+  // ---------- Gráfico: una barra por día con las ventas (semana o mes) ----------
+  let diasGrafico = [];
+  function pintarGrafico(desde, hasta, v, g) {
+    const $g = document.getElementById('grafico');
+    $g.hidden = periodo === 'dia';
+    if (periodo === 'dia') return;
+    // Lista de todos los días del periodo, aunque no tengan ventas.
+    diasGrafico = [];
+    const [y, m, d] = desde.split('-').map(Number);
+    for (let f = new Date(y, m - 1, d); iso(f) <= hasta; f.setDate(f.getDate() + 1)) {
+      const fecha = iso(f);
+      diasGrafico.push({ fecha, ...resumen(v.filter(x => x.fecha === fecha), g.filter(x => x.fecha === fecha)) });
+    }
+    const max = Math.max(...diasGrafico.map(x => x.ventas), 0);
+    document.getElementById('gMax').textContent = max > 0 ? soles(max) : '';
+    const mostrarCada = diasGrafico.length > 10 ? 5 : 1; // en el mes, solo algunos números de día
+    document.getElementById('gBarras').innerHTML = diasGrafico.map((x, i) => {
+      const alto = max > 0 ? (x.ventas / max) * 100 : 0;
+      const num = +x.fecha.slice(8);
+      const etiqueta = (mostrarCada === 1 || num === 1 || num % mostrarCada === 0) ? num : '';
+      return `<div class="graf-col" data-i="${i}" title="${fechaTxt(x.fecha)}: ${soles(x.ventas)}">
+        <div class="barra" style="height:${alto}%"></div><span class="dia">${etiqueta}</span></div>`;
+    }).join('');
+    document.getElementById('gInfo').textContent = max > 0
+      ? 'Toca una barra para ver el detalle del día.' : 'No hay ventas en este periodo.';
+  }
+  document.getElementById('gBarras').addEventListener('click', e => {
+    const col = e.target.closest('.graf-col'); if (!col) return;
+    document.querySelectorAll('.graf-col').forEach(c => c.classList.toggle('sel', c === col));
+    const x = diasGrafico[+col.dataset.i];
+    document.getElementById('gInfo').textContent = fechaTxt(x.fecha) + ' · Ventas ' + soles(x.ventas) +
+      ' · Gastos ' + soles(x.gastos) + ' · Ganancia ' + conSigno(x.ganancia);
+  });
+
+  document.querySelectorAll('[data-periodo]').forEach(b => b.addEventListener('click', () => {
+    periodo = b.dataset.periodo;
+    document.querySelectorAll('[data-periodo]').forEach(x => x.classList.toggle('activo', x === b));
+    pintarTotales();
+  }));
+  $fechaRef.addEventListener('change', pintarTotales);
+
+  // ---------- Exportar CSV (para abrir en Excel) ----------
+  const celda = v => { v = String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  // Excel en español (Perú) usa punto y coma (;) entre columnas y coma (,) para decimales.
+  const num = (c) => (c / 100).toFixed(2).replace('.', ',');
+  const numGal = (g) => (Math.round(g * 1000) / 1000).toFixed(3).replace('.', ',');
+  document.getElementById('btnCsv').addEventListener('click', () => {
+    const [desde, hasta] = rango();
+    const dentro = x => x.fecha >= desde && x.fecha <= hasta;
+    const orden = (a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora);
+    const v = datos.ventas.filter(dentro).sort(orden), g = todosLosGastos().filter(dentro).sort(orden);
+    const lineas = ['Tipo;Fecha;Hora;Categoria;Detalle;Galones;Precio por galon (S/);Pago;Monto (S/)'];
+    v.forEach(x => lineas.push(['Venta', fechaTxt(x.fecha), x.hora, 'Gasolina 90', '',
+      numGal(x.galones), num(x.precio), x.pago === 'yape' ? 'Yape' : 'Efectivo', num(x.monto)].join(';')));
+    g.forEach(x => lineas.push(['Gasto', fechaTxt(x.fecha), x.hora, celda(CATEGORIAS[x.categoria] || 'Otros'),
+      celda(x.detalle || ''), '', '', '', num(x.monto)].join(';')));
+    const r = resumen(v, g);
+    lineas.push('', 'Resumen del ' + fechaTxt(desde) + ' al ' + fechaTxt(hasta),
+      'Ventas en efectivo;' + num(r.efectivo), 'Ventas por Yape;' + num(r.yape),
+      'Total ventas;' + num(r.ventas), 'Galones vendidos;' + numGal(r.galones),
+      'Gastos;' + num(r.gastos), 'Ganancia (ventas - gastos);' + num(r.ganancia));
+    const nombre = 'grifo-' + (periodo === 'dia' ? desde : periodo === 'mes' ? desde.slice(0, 7) : 'semana-' + desde) + '.csv';
+    // El símbolo \uFEFF al inicio ayuda a que Excel muestre bien las tildes.
+    const blob = new Blob(['\uFEFF' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- Copia de seguridad (archivo .json con todos los datos) ----------
+  const $copiaMsg = document.getElementById('msgCopia');
+  document.getElementById('btnCopia').addEventListener('click', () => {
+    const copia = { app: 'combustible', version: 1, guardado: new Date().toISOString(),
+      precioHoy: leer(KEY_PRECIO) || '', ventas: datos.ventas, gastos: datos.gastos, compras: datos.compras };
+    const blob = new Blob([JSON.stringify(copia, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'copia-grifo-' + hoy() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $copiaMsg.className = 'msg ok';
+    $copiaMsg.textContent = 'Copia descargada. Búscala en la carpeta Descargas.';
+  });
+
+  // Revisa que cada registro tenga lo mínimo para no cargar datos dañados.
+  const fechaOk = x => x && typeof x.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.fecha) && typeof x.hora === 'string';
+  const ventaOk = x => fechaOk(x) && Number.isInteger(x.monto) && x.monto > 0 && x.galones > 0 && x.precio > 0;
+  const gastoOk = x => fechaOk(x) && Number.isInteger(x.monto) && x.monto > 0 && typeof x.categoria === 'string';
+  const compraOk = x => fechaOk(x) && Number.isInteger(x.costo) && x.costo > 0 && x.galones > 0;
+
+  const $archivo = document.getElementById('archivoCopia');
+  document.getElementById('btnRestaurar').addEventListener('click', () => $archivo.click());
+  $archivo.addEventListener('change', async () => {
+    const file = $archivo.files[0];
+    $archivo.value = '';
+    if (!file) return;
+    $copiaMsg.className = 'msg';
+    try {
+      const c = JSON.parse(await file.text());
+      if (!c || c.app !== 'combustible' || !Array.isArray(c.ventas)) throw new Error('formato');
+      const nuevo = {
+        ventas: c.ventas.filter(ventaOk),
+        gastos: (Array.isArray(c.gastos) ? c.gastos : []).filter(gastoOk),
+        compras: (Array.isArray(c.compras) ? c.compras : []).filter(compraOk)
+      };
+      const total = c.ventas.length + (c.gastos || []).length + (c.compras || []).length;
+      const malos = total - nuevo.ventas.length - nuevo.gastos.length - nuevo.compras.length;
+      const aviso = 'La copia tiene ' + nuevo.ventas.length + ' ventas, ' + nuevo.gastos.length + ' gastos y ' +
+        nuevo.compras.length + ' compras' + (malos ? ' (' + malos + ' registros dañados se omitirán)' : '') +
+        '.\n\nEsto REEMPLAZARÁ todos los datos que hay ahora en esta página. ¿Continuar?';
+      if (!confirm(aviso)) return;
+      datos = nuevo;
+      guardarDatos();
+      if (typeof c.precioHoy === 'string' && c.precioHoy) { $precio.value = c.precioHoy; escribir(KEY_PRECIO, c.precioHoy); }
+      calcular(); pintarLista(); pintarGastos(); pintarCompras(); pintarCaja();
+      $copiaMsg.className = 'msg ok'; $copiaMsg.textContent = 'Copia restaurada correctamente.';
+    } catch (e) {
+      $copiaMsg.textContent = 'No se pudo leer el archivo. Elige una copia guardada desde esta página (copia-grifo-....json).';
+    }
+  });
+
+  pintarRapidos();
+  calcular();
+  pintarLista();
+  pintarGastos();
+  pintarCompras();
+  pintarCaja();
+})();
+</script>
+</body>
+</html>
